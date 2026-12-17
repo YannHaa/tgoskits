@@ -10,11 +10,31 @@
 
 ## 快速验证（`x86_64`）
 
+### StarryOS QEMU 一键运行（Level 1 + Level 2）
+
 ```bash
 cargo xtask starry app qemu -t zcode --arch x86_64
 ```
 
-当前阶段覆盖 **Level 1 离线启动检查**（`/usr/bin/zcode-offline-smoke.sh`）：
-1. 检验 Alpine v3.23 musl Node.js `v24.x` 及内置 `node:sqlite` 可正常使用；
-2. 检验 `zcode --version`（`0.18.4`）、`zcode --help` 与 `zcode doctor --json` 离线正常输出；
-3. 检验依赖工具 `bash`、`rg`、`curl`、`git` 在客机内正常可用，最终输出 `STARRY_ZCODE_L1_PASSED`。
+### Linux 宿主机基线对照
+
+```bash
+ZCODE_SCRIPT=/path/to/zcode.cjs node apps/starry/zcode/tests/zcode-suite.mjs
+```
+
+## 测试覆盖矩阵
+
+1. **Level 1 离线启动检查**（`/usr/bin/zcode-offline-smoke.sh`）：
+   - 检验 Alpine v3.23 musl Node.js `v24.x` 及内置 `node:sqlite` 可正常使用；
+   - 检验 `zcode --version`（`0.18.4`）、`zcode --help` 与 `zcode doctor --json` 离线正常输出；
+   - 检验依赖工具 `bash`、`rg`、`curl`、`git` 在客机内正常可用，输出 `STARRY_ZCODE_L1_PASSED`。
+2. **Level 2 功能测试套件**（[tests/zcode-suite.mjs](tests/zcode-suite.mjs)，使用本地环回 Mock OpenAI SSE 服务与 HTTP 目标服务，全离线可重复且无硬编码真实密钥）：
+   - `T01_offline_cli`：CLI 版本、帮助与 `doctor --json` 校验；
+   - `T02_headless_prompt`：`-p ... --mode yolo --output-format json` 非交互端到端闭环；
+   - `T03_fs_write_read_edit`：`Write` → `Read` → `Edit` 文件读写编辑及落盘逐字节校验；
+   - `T04_shell_exec`：`Write` 脚本后经 `Bash` 工具执行 `node` 并核对标准输出；
+   - `T05_code_search`：经 `Bash` 调用 `rg` 检索源码目录命中精确文件路径与行号；
+   - `T06_git_ops`：仓库初始化、提交、`Read`+`Edit`、`git diff`、二次提交及历史提交数校验；
+   - `T07_http_loopback`：本地环回 HTTP `GET /ping` 与 `POST /echo` 请求及载荷校验；
+   - `T08_session_resume`：跨进程 `--resume <sessionId>` 恢复历史会话上下文并校验输出；
+   - 最终输出 `RESULT zcode-suite passed=8/8 failed=0` 与 `STARRY_ZCODE_L2_PASSED`。

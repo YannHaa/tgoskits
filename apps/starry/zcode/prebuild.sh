@@ -8,7 +8,8 @@ if [[ "$host_os" != "Linux" ]]; then
     exit 1
 fi
 
-workspace="${STARRY_WORKSPACE:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}"
+app_dir="${STARRY_APP_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
+workspace="${STARRY_WORKSPACE:-$(cd "$app_dir/../../.." && pwd)}"
 arch="${STARRY_ARCH:-x86_64}"
 rootfs_img="${STARRY_ROOTFS:-}"
 overlay_dir="${STARRY_OVERLAY_DIR:-}"
@@ -513,6 +514,15 @@ OK=1
 echo "STARRY_ZCODE_L1_PASSED"
 SMOKE
     chmod 0755 "$overlay_dir/usr/bin/zcode-offline-smoke.sh"
+
+    install -Dm0755 "$app_dir/tests/zcode-suite.mjs" "$overlay_dir/usr/bin/zcode-suite.mjs"
+    cat << 'L2WRAPPER' > "$overlay_dir/usr/bin/zcode-l2-test.sh"
+#!/bin/sh
+set -eu
+export PATH="/usr/local/bin:/usr/bin:/bin:/sbin"
+exec /usr/bin/node /usr/bin/zcode-suite.mjs
+L2WRAPPER
+    chmod 0755 "$overlay_dir/usr/bin/zcode-l2-test.sh"
 }
 
 ensure_rootfs_capacity() {
@@ -550,4 +560,4 @@ prepare_zcode_bundle
 prepare_guest_runtime
 write_smoke_script
 ensure_rootfs_capacity
-echo "prebuild: zcode L1 overlay ready in $overlay_dir"
+echo "prebuild: zcode L1/L2 overlay ready in $overlay_dir"

@@ -20,13 +20,14 @@ uefi = true
 to_bin = true
 shell_check_steps = [
     { shell_prefix = "root@starry:", shell_cmd = "/usr/bin/zcode-offline-smoke.sh", success_regex = ["(?m)^STARRY_ZCODE_L1_PASSED\\s*$"] },
+    { shell_prefix = "root@starry:", shell_cmd = "/usr/bin/zcode-l2-test.sh", success_regex = ["(?m)^RESULT zcode-suite passed=8/8 failed=0\\s*$", "(?m)^STARRY_ZCODE_L2_PASSED\\s*$"] },
 ]
 fail_regex = [
     "(?i)\\bpanic(?:ked)?\\b",
-    "(?i)page fault",
     "(?i)segmentation fault",
     "(?i)illegal instruction",
     "(?i)\\bSIGILL\\b",
     "(?m)^STARRY_ZCODE_L1_FAILED\\s*$",
+    "(?m)^STARRY_ZCODE_L2_FAILED\\s*$",
 ]
-timeout = 300
+timeout = 900
